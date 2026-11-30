@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lereon Studio Web — Minimalist IDE for PC & Any Browser</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #161822;
+      --surface-2: #1e2130;
+      --border: #262a3d;
+      --text: #eef1ff;
+      --muted: #8b93b3;
+      --accent: #00e5ff;
+      --accent-fg: #041016;
+      --orange: #ff7043;
+      --green: #69f0ae;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    html[data-theme="light"] {
+      --bg: #ffffff;
+      --surface: #f7f8fa;
+      --surface-2: #eef0f4;
+      --border: #e1e4eb;
+      --text: #1c2230;
+      --muted: #646d82;
+      --accent: #2c3e50;
+      --accent-fg: #ffffff;
+      --orange: #e65100;
+      --green: #1b8a4b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; height: 100vh; display: flex; flex-direction: column;
+      background: var(--bg); color: var(--text); font-family: var(--sans);
+      overflow: hidden;
+    }
+    header {
+      height: 50px; background: var(--surface); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 14px; gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+    .pill {
+      font-size: 11px; padding: 3px 8px; border-radius: 999px;
+      background: rgba(0,229,255,0.12); color: var(--accent); font-family: var(--mono);
+    }
+    html[data-theme="light"] .pill { background: rgba(44,62,80,0.08); }
+    .actions { display: flex; align-items: center; gap: 6px; position: relative; }
+    button, .btn {
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
+    .dropdown {
+      position: absolute; right: 0; top: 44px; min-width: 220px; z-index: 50;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.32); padding: 6px; display: none; flex-direction: column; gap: 2px;
+    }
+    .dropdown.open { display: flex; }
+    .dropdown button {
+      width: 100%; justify-content: flex-start; border: none; background: transparent;
+      padding: 9px 10px; border-radius: 8px; font-weight: 500;
+    }
+    .dropdown button:hover { background: var(--surface-2); }
+    .main { flex: 1; display: flex; min-height: 0; }
+    aside {
+      width: 280px; background: var(--surface); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; min-height: 0; transition: width 0.18s;
+    }
+    aside.collapsed { width: 0; overflow: hidden; border-right: none; }
+    .search-wrap { padding: 10px; border-bottom: 1px solid var(--border); }
+    .search-input {
+      width: 100%; padding: 8px 12px; border-radius: 999px; border: none;
+      background: var(--surface-2); color: var(--text); font-size: 12px; outline: none;
+    }
+    .file-list { flex: 1; overflow-y: auto; }
+    .file-row {
+      display: flex; align-items: center; gap: 12px; padding: 11px 14px;
+      border-bottom: 1px solid var(--border); cursor: pointer;
+    }
+    .file-row:hover { background: var(--surface-2); }
+    .file-row.active { background: rgba(0,229,255,0.1); border-left: 3px solid var(--accent); }
+    .badge {
+      width: 26px; height: 26px; border-radius: 6px; display: grid; place-items: center;
+      font-size: 10px; font-weight: 800; font-family: var(--mono); flex-shrink: 0;
+    }
+    .b-html { color: var(--orange); background: rgba(255,112,67,0.12); }
+    .b-css  { color: var(--green); background: rgba(105,240,174,0.12); }
+    .b-js   { color: #ffd54f; background: rgba(255,213,79,0.12); }
+    .b-py   { color: #64b5f6; background: rgba(100,181,246,0.12); }
+    .b-kt   { color: #ce93d8; background: rgba(206,147,216,0.12); }
+    .b-txt  { color: var(--muted); background: var(--surface-2); }
+    .file-meta { flex: 1; min-width: 0; }
+    .file-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .file-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .workspace-area { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+    .tabs-bar {
+      height: 38px; background: var(--surface); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; overflow-x: auto; padding: 0 6px; gap: 4px;
+    }
+    .tab {
+      padding: 6px 12px; border-radius: 6px; font-size: 12px; font-family: var(--mono);
+      cursor: pointer; display: flex; align-items: center; gap: 8px; color: var(--muted); white-space: nowrap;
+    }
+    .tab.active { background: var(--bg); color: var(--text); font-weight: 700; }
+    .editor-split { flex: 1; display: flex; min-height: 0; }
+    .editor-pane { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+    .editor-scroll { flex: 1; display: flex; position: relative; min-height: 0; background: var(--bg); }
+    .gutter {
+      width: 46px; padding: 12px 6px; text-align: right; font-family: var(--mono);
+      font-size: 13px; line-height: 1.55; color: var(--muted); background: var(--surface);
+      border-right: 1px solid var(--border); user-select: none; overflow: hidden;
+    }
+    textarea#code-editor {
+      flex: 1; width: 100%; border: none; outline: none; resize: none;
+      padding: 12px 14px; font-family: var(--mono); font-size: 13.5px; line-height: 1.55;
+      background: var(--bg); color: var(--text); tab-size: 4;
+    }
+    .trebedit-bar {
+      background: var(--surface); border-top: 1px solid var(--border);
+      padding: 5px 8px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .key-row { display: flex; gap: 5px; overflow-x: auto; }
+    .key-pill {
+      padding: 5px 10px; border-radius: 6px; background: var(--surface-2);
+      border: 1px solid var(--border); color: var(--text); font-family: var(--mono);
+      font-size: 11.5px; white-space: nowrap; cursor: pointer;
+    }
+    .key-pill:hover { border-color: var(--accent); }
+    .preview-pane {
+      width: 42%; border-left: 1px solid var(--border); display: none; flex-direction: column; background: #fff;
+    }
+    .preview-pane.open { display: flex; }
+    .preview-head {
+      background: var(--surface); color: var(--text); padding: 6px 10px; font-size: 12px;
+      display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border);
+    }
+    iframe#live-frame { flex: 1; border: none; background: #fff; }
+    .console-log {
+      height: 110px; background: #0c0e14; color: #b9c2e2; font-family: var(--mono);
+      font-size: 11px; overflow-y: auto; padding: 6px 10px; border-top: 1px solid var(--border);
+    }
+    footer {
+      height: 28px; background: var(--surface); border-top: 1px solid var(--border);
+      padding: 0 12px; display: flex; align-items: center; justify-content: space-between;
+      font-size: 11px; color: var(--muted);
+    }
+    a { color: var(--accent); text-decoration: none; }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: none;
+      place-items: center; z-index: 100; padding: 16px;
+    }
+    .modal-bg.open { display: grid; }
+    .modal {
+      width: min(480px, 100%); background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .modal input, .modal select, .modal textarea {
+      width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 13px;
+    }
+    @media (max-width: 780px) {
+      aside { position: absolute; left: 0; top: 50px; bottom: 28px; z-index: 40; }
+      .preview-pane.open { position: absolute; right: 0; top: 50px; bottom: 28px; width: 100%; z-index: 35; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <button id="toggle-sidebar" title="Workspace Files">☰</button>
+      <span>Lereon Studio Web</span>
+      <span id="save-status" class="pill">Saved locally</span>
+    </div>
+    <div class="actions">
+      <button id="btn-open-folder" title="Open Local PC Folder (Auto-Saves to Disk)">Open PC Folder</button>
+      <button id="btn-preview" class="primary">▶ Preview</button>
+      <button id="btn-more" title="More Actions">⋮</button>
+      <div id="more-menu" class="dropdown">
+        <button id="menu-open-files">Bring Files from Device...</button>
+        <button id="menu-new-file">+ New File</button>
+        <button id="menu-export-zip">Export Project (.zip)</button>
+        <button id="menu-import-zip">Import Project (.zip)</button>
+        <button id="menu-format">Format Active File</button>
+        <button id="menu-ai">AI Code Copilot</button>
+        <button id="menu-theme">Toggle Light / Dark Theme</button>
+        <button id="menu-legal">Privacy Policy &amp; Terms</button>
+        <button id="menu-website">Open lereontech.netlify.app</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="main">
+    <aside id="sidebar">
+      <div class="search-wrap">
+        <input id="file-search" class="search-input" placeholder="Search : Enter title... e.g index.html" />
+      </div>
+      <div id="file-list" class="file-list"></div>
+    </aside>
+
+    <div class="workspace-area">
+      <div id="tabs-bar" class="tabs-bar"></div>
+      <div class="editor-split">
+        <div class="editor-pane">
+          <div class="editor-scroll">
+            <div id="empty-workspace" style="display:none;position:absolute;inset:0;z-index:10;background:var(--bg);align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:24px;text-align:center;">
+              <div style="font-size:18px;font-weight:700;">Empty Workspace</div>
+              <div style="font-size:13px;color:var(--muted);max-width:420px;">No starter files are preloaded. Open a folder or bring files from your computer — all edits auto-save locally and to disk.</div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:4px;">
+                <button id="empty-open-folder" class="primary">Open PC Folder</button>
+                <button id="empty-bring-files">Bring Files</button>
+                <button id="empty-new-file">+ New File</button>
+                <button id="empty-import-zip">Import ZIP</button>
+              </div>
+            </div>
+            <div id="gutter" class="gutter">1</div>
+            <textarea id="code-editor" spellcheck="false" placeholder="Select or import a file from your device..."></textarea>
+          </div>
+          <div class="trebedit-bar" id="trebedit-bar">
+            <div class="key-row" id="snippet-row"></div>
+            <div class="key-row" id="symbol-row"></div>
+          </div>
+        </div>
+        <div id="preview-pane" class="preview-pane">
+          <div class="preview-head">
+            <strong>Live Preview</strong>
+            <div>
+              <button id="btn-refresh-preview">Refresh</button>
+              <button id="btn-close-preview">✕</button>
+            </div>
+          </div>
+          <iframe id="live-frame" sandbox="allow-scripts allow-modals"></iframe>
+          <div id="console-log" class="console-log">[Console Ready]</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>LEREON Technologies • Cross-Platform Companion (Android + PC Web)</span>
+    <span>
+      <a href="#" id="footer-privacy-link">Privacy &amp; Terms</a> •
+      <a href="https://lereontech.netlify.app" target="_blank" rel="noopener">lereontech.netlify.app</a>
+    </span>
+  </footer>
+
+  <input id="hidden-file-picker" type="file" multiple hidden />
+  <input id="hidden-zip-picker" type="file" accept=".zip" hidden />
+
+  <div id="ai-modal" class="modal-bg">
+    <div class="modal">
+      <h3 style="margin:0">AI Code Copilot (PC / Web Edition)</h3>
+      <label style="font-size:12px;color:var(--muted)">Provider</label>
+      <select id="ai-provider">
+        <option value="gemini">Google Gemini (API Key)</option>
+        <option value="groq">Groq Cloud (Llama 3.3 / DeepSeek)</option>
+        <option value="openrouter">OpenRouter</option>
+        <option value="ollama">Ollama Local (http://localhost:11434)</option>
+      </select>
+      <input id="ai-model" placeholder="Model ID (optional — auto-selected per provider)" />
+      <input id="ai-key" type="password" placeholder="API Key (stored in session memory only, optional for Ollama)" />
+      <textarea id="ai-prompt" rows="3" placeholder="Ask Copilot to generate code, complete a function, or fix bugs in the active file..."></textarea>
+      <div id="ai-reply" style="font-size:12px;max-height:160px;overflow:auto;background:var(--bg);padding:8px;border-radius:8px;white-space:pre-wrap;font-family:var(--mono)"></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end">
+        <button id="ai-bug-scan">Quick Bug Scan</button>
+        <button id="ai-apply-file">Apply Code to File</button>
+        <button id="ai-close">Close</button>
+        <button id="ai-send" class="primary">Ask Copilot</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="legal-modal" class="modal-bg">
+    <div class="modal" style="width:min(540px,100%);max-height:85vh;overflow:auto;">
+      <h3 style="margin:0">Lereon Studio — Privacy Policy &amp; Terms</h3>
+      <p style="font-size:12px;color:var(--muted);margin:0;">LEREON Technologies • <a href="https://lereontech.netlify.app" target="_blank" rel="noopener">https://lereontech.netlify.app</a></p>
+      <div style="font-size:12.5px;line-height:1.55;color:var(--text);">
+        <p><strong>Privacy &amp; Local-First Storage:</strong> Files you open in Lereon Studio Web Edition remain in your browser local storage and any PC folders you explicitly select via the File System Access API. Nothing is uploaded automatically to external servers.</p>
+        <p><strong>AI Requests:</strong> When you trigger AI Code Copilot using your own API key (Gemini, Groq, OpenRouter) or local Ollama endpoint, only the active file context and your prompt are sent directly to that provider.</p>
+        <p><strong>Terms of Service:</strong> Lereon Studio is provided as a developer workspace by LEREON Technologies. Review generated code before production deployment. Support &amp; data inquiries: <a href="https://lereontech.netlify.app" target="_blank" rel="noopener">lereontech.netlify.app</a>.</p>
+      </div>
+      <div style="display:flex;justify-content:flex-end;">
+        <button id="legal-close" class="primary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Optional pre-bundled workspace injected by Lereon Studio Android export:
+    window.__LEREON_INITIAL_FILES__ = window.__LEREON_INITIAL_FILES__ || [];
+
+    const STORAGE_KEY = "lereon_web_studio_files_v1";
+    let files = loadInitialFiles();
+    let activePath = files[0]?.path || null;
+    let openTabs = activePath ? [activePath] : [];
+    const fileHandles = new Map();
+
+    function loadInitialFiles() {
+      if (Array.isArray(window.__LEREON_INITIAL_FILES__) && window.__LEREON_INITIAL_FILES__.length > 0) {
+        return window.__LEREON_INITIAL_FILES__.map(f => ({ ...f }));
+      }
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length) return parsed;
+        }
+      } catch (_) {}
+      return [];
+    }
+
+    function persistLocal() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(files)); } catch (_) {}
+    }
+
+    function badgeInfo(name) {
+      const ext = name.split(".").pop().toLowerCase();
+      if (ext === "html" || ext === "htm") return ["<>", "b-html"];
+      if (ext === "css") return ["CSS", "b-css"];
+      if (ext === "js" || ext === "ts" || ext === "jsx" || ext === "tsx") return ["JS", "b-js"];
+      if (ext === "py") return ["PY", "b-py"];
+      if (ext === "kt" || ext === "java") return ["KT", "b-kt"];
+      return ["TXT", "b-txt"];
+    }
+
+    const editorEl = document.getElementById("code-editor");
+    const gutterEl = document.getElementById("gutter");
+    const saveBadge = document.getElementById("save-status");
+
+    function updateEmptyOverlay() {
+      const emptyEl = document.getElementById("empty-workspace");
+      if (emptyEl) emptyEl.style.display = files.length === 0 ? "flex" : "none";
+    }
+
+    function renderFileList() {
+      updateEmptyOverlay();
+      const q = document.getElementById("file-search").value.trim().toLowerCase();
+      const listEl = document.getElementById("file-list");
+      listEl.innerHTML = "";
+      files
+        .filter(f => !q || f.path.toLowerCase().includes(q))
+        .forEach(f => {
+          const [txt, cls] = badgeInfo(f.path);
+          const row = document.createElement("div");
+          row.className = "file-row" + (f.path === activePath ? " active" : "");
+          const kb = Math.max(1, Math.round(new Blob([f.content]).size / 1024));
+          const linked = fileHandles.has(f.path) ? " • Disk-linked" : "";
+          row.innerHTML = `<div class="badge ${cls}">${txt}</div>
+            <div class="file-meta">
+              <div class="file-name">${f.path}</div>
+              <div class="file-sub">${kb} KB${linked}</div>
+            </div>`;
+          row.onclick = () => selectFile(f.path);
+          listEl.appendChild(row);
+        });
+    }
+
+    function renderTabs() {
+      const bar = document.getElementById("tabs-bar");
+      bar.innerHTML = "";
+      openTabs.forEach(p => {
+        const tab = document.createElement("div");
+        tab.className = "tab" + (p === activePath ? " active" : "");
+        tab.textContent = p.split("/").pop();
+        tab.onclick = () => selectFile(p);
+        bar.appendChild(tab);
+      });
+    }
+
+    function updateGutter() {
+      const count = Math.max(1, editorEl.value.split("\n").length);
+      gutterEl.innerHTML = Array.from({ length: count }, (_, i) => i + 1).join("<br>");
+    }
+
+    function updateKeyBars() {
+      const ext = (activePath || "").split(".").pop().toLowerCase();
+      const snippets = ext === "html" || ext === "htm"
+        ? ["<div></div>", "<a href=\"\"></a>", "<img src=\"\" />", "class=\"\"", "id=\"\"", "<script><\/script>"]
+        : ext === "css"
+        ? ["display: flex;", "color: ", "padding: 12px;", ":root {\n  \n}", "@media (max-width: 768px) {}"]
+        : ext === "py"
+        ? ["def main():\n    ", "class App:\n    ", "if __name__ == \"__main__\":\n    ", "print()"]
+        : ["const ", "function () {}", "console.log()", "return ", "=> {}"];
+
+      const symbols = [["Tab", "    "], ["=\"\"", "=\"\""], ["<", "<"], [">", ">"], ["</>", "</>"], ["{", "{"], ["}", "}"], ["(", "("], [")", ")"], [";", ";"], ["<!-- -->", "<!--  -->"], ["#", "#"]];
+      const sRow = document.getElementById("snippet-row");
+      const kRow = document.getElementById("symbol-row");
+      sRow.innerHTML = ""; kRow.innerHTML = "";
+      snippets.forEach(sn => {
+        const b = document.createElement("button");
+        b.className = "key-pill"; b.textContent = sn.split("\n")[0];
+        b.onclick = () => insertAtCursor(sn);
+        sRow.appendChild(b);
+      });
+      symbols.forEach(([lbl, val]) => {
+        const b = document.createElement("button");
+        b.className = "key-pill"; b.textContent = lbl;
+        b.onclick = () => insertAtCursor(val);
+        kRow.appendChild(b);
+      });
+    }
+
+    function insertAtCursor(text) {
+      const start = editorEl.selectionStart;
+      const end = editorEl.selectionEnd;
+      editorEl.value = editorEl.value.slice(0, start) + text + editorEl.value.slice(end);
+      editorEl.selectionStart = editorEl.selectionEnd = start + text.length;
+      editorEl.dispatchEvent(new Event("input"));
+      editorEl.focus();
+    }
+
+    function selectFile(path) {
+      activePath = path;
+      if (!openTabs.includes(path)) openTabs.push(path);
+      const found = files.find(f => f.path === path);
+      editorEl.value = found ? found.content : "";
+      updateGutter(); updateKeyBars(); renderTabs(); renderFileList();
+    }
+
+    let saveTimer = null;
+    editorEl.addEventListener("input", () => {
+      updateGutter();
+      const target = files.find(f => f.path === activePath);
+      if (!target) return;
+      target.content = editorEl.value;
+      saveBadge.textContent = "Saving...";
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(async () => {
+        persistLocal();
+        const handle = fileHandles.get(target.path);
+        if (handle) {
+          try {
+            const w = await handle.createWritable();
+            await w.write(target.content);
+            await w.close();
+            saveBadge.textContent = "Saved to PC disk";
+          } catch (_) {
+            saveBadge.textContent = "Saved locally";
+          }
+        } else {
+          saveBadge.textContent = "Saved locally";
+        }
+        if (document.getElementById("preview-pane").classList.contains("open")) renderPreview();
+      }, 450);
+    });
+    editorEl.addEventListener("scroll", () => { gutterEl.scrollTop = editorEl.scrollTop; });
+
+    function renderPreview() {
+      const html = (files.find(f => f.path.endsWith("index.html")) || files.find(f => f.path.endsWith(".html")))?.content || "<h3>Open an HTML file to preview.</h3>";
+      const css = files.filter(f => f.path.endsWith(".css")).map(f => f.content).join("\n");
+      const js = files.filter(f => f.path.endsWith(".js")).map(f => f.content).join("\n");
+      const consoleBox = document.getElementById("console-log");
+      consoleBox.innerHTML = "[Live Console]";
+      const hook = `<script>const _log=console.log;console.log=(...a)=>{parent.postMessage({t:'log',m:a.join(' ')},'*');_log(...a);};window.onerror=(m)=>{parent.postMessage({t:'err',m},'*');};<\/script>`;
+      const doc = html.replace("</head>", `<style>${css}</style>${hook}</head>`).replace("</body>", `<script>${js}<\/script></body>`);
+      document.getElementById("live-frame").srcdoc = doc;
+    }
+    window.addEventListener("message", e => {
+      if (e.data && (e.data.t === "log" || e.data.t === "err")) {
+        const div = document.createElement("div");
+        div.style.color = e.data.t === "err" ? "#ff8a80" : "#69f0ae";
+        div.textContent = (e.data.t === "err" ? "[error] " : "> ") + e.data.m;
+        document.getElementById("console-log").appendChild(div);
+      }
+    });
+
+    // Chromium File System Access API (Direct PC Folder Auto-Save)
+    document.getElementById("btn-open-folder").onclick = async () => {
+      if (!window.showDirectoryPicker) {
+        document.getElementById("hidden-file-picker").click();
+        return;
+      }
+      try {
+        const dir = await window.showDirectoryPicker({ mode: "readwrite" });
+        const loaded = [];
+        fileHandles.clear();
+        async function walk(handle, prefix = "") {
+          for await (const [name, entry] of handle.entries()) {
+            if (name === ".git" || name === "node_modules") continue;
+            const rel = prefix ? `${prefix}/${name}` : name;
+            if (entry.kind === "directory") await walk(entry, rel);
+            else if (entry.kind === "file" && loaded.length < 150) {
+              const f = await entry.getFile();
+              if (f.size <= 512000) {
+                loaded.push({ path: rel, content: await f.text() });
+                fileHandles.set(rel, entry);
+              }
+            }
+          }
+        }
+        await walk(dir);
+        if (loaded.length) {
+          files = loaded; persistLocal();
+          openTabs = [files[0].path]; selectFile(files[0].path);
+          saveBadge.textContent = `Linked ${loaded.length} PC files`;
+        }
+      } catch (_) {}
+    };
+
+    document.getElementById("hidden-file-picker").onchange = async (e) => {
+      for (const f of Array.from(e.target.files || [])) {
+        if (f.size <= 512000) {
+          const text = await f.text();
+          const idx = files.findIndex(x => x.path === f.name);
+          if (idx >= 0) files[idx].content = text;
+          else files.push({ path: f.name, content: text });
+          activePath = f.name;
+        }
+      }
+      persistLocal(); if (activePath) selectFile(activePath);
+    };
+
+    // Pure-JS Minimal Store ZIP Exporter (works offline on every OS)
+    function crc32(bytes) {
+      let c = -1;
+      for (let i = 0; i < bytes.length; i++) {
+        c ^= bytes[i];
+        for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1));
+      }
+      return (c ^ -1) >>> 0;
+    }
+    function exportZip() {
+      const enc = new TextEncoder(), chunks = [], central = [];
+      let offset = 0;
+      for (const f of files) {
+        const name = enc.encode(f.path), data = enc.encode(f.content), crc = crc32(data);
+        const lh = new Uint8Array(30 + name.length), lv = new DataView(lh.buffer);
+        lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true);
+        lv.setUint32(14, crc, true); lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true);
+        lv.setUint16(26, name.length, true); lh.set(name, 30);
+        const ch = new Uint8Array(46 + name.length), cv = new DataView(ch.buffer);
+        cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
+        cv.setUint32(16, crc, true); cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true);
+        cv.setUint16(28, name.length, true); cv.setUint32(42, offset, true); ch.set(name, 46);
+        chunks.push(lh, data); central.push(ch);
+        offset += lh.length + data.length;
+      }
+      const cSize = central.reduce((a, b) => a + b.length, 0);
+      const end = new Uint8Array(22), ev = new DataView(end.buffer);
+      ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true);
+      ev.setUint32(12, cSize, true); ev.setUint32(16, offset, true);
+      const blob = new Blob([...chunks, ...central, end], { type: "application/zip" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "lereon_project.zip"; a.click();
+    }
+
+    // Menu & UI wiring
+    const menu = document.getElementById("more-menu");
+    document.getElementById("btn-more").onclick = (e) => { e.stopPropagation(); menu.classList.toggle("open"); };
+    document.addEventListener("click", () => menu.classList.remove("open"));
+    document.getElementById("toggle-sidebar").onclick = () => document.getElementById("sidebar").classList.toggle("collapsed");
+    document.getElementById("file-search").oninput = renderFileList;
+    document.getElementById("btn-preview").onclick = () => { document.getElementById("preview-pane").classList.add("open"); renderPreview(); };
+    document.getElementById("btn-refresh-preview").onclick = renderPreview;
+    document.getElementById("btn-close-preview").onclick = () => document.getElementById("preview-pane").classList.remove("open");
+    document.getElementById("menu-open-files").onclick = () => document.getElementById("hidden-file-picker").click();
+    document.getElementById("menu-new-file").onclick = () => {
+      const name = prompt("New file name (e.g. script.js):");
+      if (name && name.trim()) {
+        files.push({ path: name.trim(), content: "" });
+        persistLocal(); selectFile(name.trim());
+      }
+    };
+    document.getElementById("menu-export-zip").onclick = exportZip;
+    document.getElementById("menu-import-zip").onclick = () => document.getElementById("hidden-zip-picker").click();
+    document.getElementById("hidden-zip-picker").onchange = async (e) => {
+      const zipFile = e.target.files?.[0];
+      if (!zipFile) return;
+      try {
+        const buf = new Uint8Array(await zipFile.arrayBuffer());
+        const view = new DataView(buf.buffer);
+        const dec = new TextDecoder();
+        let pos = 0, count = 0;
+        const imported = [];
+        while (pos + 30 <= buf.length && view.getUint32(pos, true) === 0x04034b50) {
+          const method = view.getUint16(pos + 8, true);
+          const compSize = view.getUint32(pos + 18, true);
+          const nameLen = view.getUint16(pos + 26, true);
+          const extraLen = view.getUint16(pos + 28, true);
+          const name = dec.decode(buf.subarray(pos + 30, pos + 30 + nameLen));
+          const dataStart = pos + 30 + nameLen + extraLen;
+          const payload = buf.subarray(dataStart, dataStart + compSize);
+          pos = dataStart + compSize;
+          if (name.endsWith("/") || compSize > 512000) continue;
+          let content = null;
+          if (method === 0) content = dec.decode(payload);
+          else if (method === 8 && typeof DecompressionStream !== "undefined") {
+            const ds = new DecompressionStream("deflate-raw");
+            const stream = new Blob([payload]).stream().pipeThrough(ds);
+            content = await new Response(stream).text();
+          }
+          if (content !== null) { imported.push({ path: name, content }); count++; }
+        }
+        if (count) {
+          files = imported; persistLocal();
+          openTabs = [files[0].path]; selectFile(files[0].path);
+          saveBadge.textContent = `Imported ${count} ZIP files`;
+        }
+      } catch (err) { alert("ZIP import error: " + err.message); }
+      e.target.value = "";
+    };
+    document.getElementById("menu-format").onclick = () => {
+      if (activePath?.endsWith(".json")) {
+        try { editorEl.value = JSON.stringify(JSON.parse(editorEl.value), null, 2); editorEl.dispatchEvent(new Event("input")); } catch (_) {}
+      }
+    };
+    document.getElementById("menu-theme").onclick = () => {
+      const h = document.documentElement;
+      h.dataset.theme = h.dataset.theme === "dark" ? "light" : "dark";
+    };
+    document.getElementById("menu-legal").onclick = () => document.getElementById("legal-modal").classList.add("open");
+    document.getElementById("footer-privacy-link").onclick = (e) => { e.preventDefault(); document.getElementById("legal-modal").classList.add("open"); };
+    document.getElementById("legal-close").onclick = () => document.getElementById("legal-modal").classList.remove("open");
+    document.getElementById("empty-open-folder").onclick = () => document.getElementById("btn-open-folder").click();
+    document.getElementById("empty-bring-files").onclick = () => document.getElementById("hidden-file-picker").click();
+    document.getElementById("empty-new-file").onclick = () => document.getElementById("menu-new-file").click();
+    document.getElementById("empty-import-zip").onclick = () => document.getElementById("menu-import-zip").click();
+    document.getElementById("menu-website").onclick = () => window.open("https://lereontech.netlify.app", "_blank");
+    document.getElementById("menu-ai").onclick = () => document.getElementById("ai-modal").classList.add("open");
+    document.getElementById("ai-close").onclick = () => document.getElementById("ai-modal").classList.remove("open");
+    document.getElementById("ai-bug-scan").onclick = () => {
+      const out = document.getElementById("ai-reply");
+      if (!activePath) { out.textContent = "Open or create a file first."; return; }
+      const codeLines = editorEl.value.split("\n");
+      const findings = [];
+      codeLines.forEach((ln, idx) => {
+        if (ln.includes("eval(")) findings.push(`Line ${idx + 1}: Avoid eval() security risk.`);
+        if (/[^=!]==[^=]/.test(ln) && /\.(js|ts)$/.test(activePath)) findings.push(`Line ${idx + 1}: Consider strict '===' instead of '=='.`);
+        if (ln.includes("!!") && activePath.endsWith(".kt")) findings.push(`Line ${idx + 1}: Avoid '!!' null assertion; prefer '?.' or '?:'.`);
+        if (ln.includes("== None") && activePath.endsWith(".py")) findings.push(`Line ${idx + 1}: Use 'is None' for PEP 8 compliance.`);
+        if (ln.toLowerCase().includes("<img") && !ln.toLowerCase().includes("alt=") && activePath.endsWith(".html")) findings.push(`Line ${idx + 1}: <img> tag missing alt attribute.`);
+      });
+      out.textContent = findings.length ? findings.join("\n") : `No local syntax bugs spotted in ${activePath}. Ask Copilot for a deep review!`;
+    };
+    document.getElementById("ai-apply-file").onclick = () => {
+      const reply = document.getElementById("ai-reply").textContent.trim();
+      if (!reply || !activePath) return;
+      const fenced = reply.match(/```[a-zA-Z0-9_-]*\n([\s\S]*?)```/);
+      const codeToApply = fenced ? fenced[1] : reply;
+      editorEl.value = codeToApply;
+      editorEl.dispatchEvent(new Event("input"));
+      document.getElementById("ai-modal").classList.remove("open");
+    };
+    document.getElementById("ai-send").onclick = async () => {
+      const prov = document.getElementById("ai-provider").value;
+      const customModel = document.getElementById("ai-model").value.trim();
+      const key = document.getElementById("ai-key").value.trim();
+      const promptText = document.getElementById("ai-prompt").value.trim();
+      const out = document.getElementById("ai-reply");
+      if (!promptText) return;
+      out.textContent = "Thinking...";
+      try {
+        const fullPrompt = `Active file (${activePath || "none"}):\n${editorEl.value}\n\nRequest: ${promptText}`;
+        if (prov === "gemini") {
+          const geminiModel = customModel || "gemini-3.8-flash";
+          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent?key=${encodeURIComponent(key)}`, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ parts: [{ text: fullPrompt }] }] })
+          });
+          const j = await r.json();
+          out.textContent = j?.candidates?.[0]?.content?.parts?.[0]?.text || JSON.stringify(j);
+        } else {
+          const url = prov === "ollama" ? "http://localhost:11434/v1/chat/completions" : prov === "openrouter" ? "https://openrouter.ai/api/v1/chat/completions" : "https://api.groq.com/openai/v1/chat/completions";
+          const model = customModel || (prov === "ollama" ? "qwen3.8" : prov === "openrouter" ? "openrouter/free" : "qwen/qwen3.8-27b");
+          const headers = { "Content-Type": "application/json" };
+          if (key) headers.Authorization = `Bearer ${key}`;
+          const r = await fetch(url, { method: "POST", headers, body: JSON.stringify({ model, messages: [{ role: "user", content: fullPrompt }] }) });
+          const j = await r.json();
+          out.textContent = j?.choices?.[0]?.message?.content || JSON.stringify(j);
+        }
+      } catch (err) { out.textContent = "Error: " + err.message; }
+    };
+
+    if (activePath) selectFile(activePath);
+    else { renderFileList(); updateKeyBars(); }
+  </script>
+</body>
+</html>

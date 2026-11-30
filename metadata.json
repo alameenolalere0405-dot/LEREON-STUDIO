@@ -1,0 +1,6 @@
+{
+  "name": "Lereon Studio",
+  "description": "Professional Mobile IDE by LEREON Technologies with syntax highlighting, Git management panel, Room database file explorer, code folding, and multi-AI assistant (Grok, OpenRouter, Ollama, Gemini).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

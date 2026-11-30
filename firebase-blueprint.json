@@ -1,0 +1,147 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Lereon Studio developer profile and safe login metadata saved to cloud",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "Developer display name" },
+        "email": { "type": "string", "description": "Developer email address" },
+        "photoURL": { "type": "string", "description": "Avatar photo URL from GitHub, Google, or profile" },
+        "authProvider": { "type": "string", "enum": ["google", "github", "email"], "description": "Primary sign-in provider used" },
+        "githubUsername": { "type": "string", "description": "Linked GitHub handle if connected" },
+        "role": { "type": "string", "enum": ["developer", "admin"], "description": "Workspace account role" },
+        "status": { "type": "string", "enum": ["active", "suspended"], "description": "Account access status managed by admin" },
+        "fileCount": { "type": "integer", "description": "Cached count of synced cloud files" },
+        "lastLogin": { "type": "string", "format": "date-time", "description": "Most recent authentication timestamp (server timestamp)" },
+        "lastLoginAt": { "type": "string", "format": "date-time", "description": "Most recent authentication timestamp alias (server timestamp)" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last profile update timestamp (server timestamp)" }
+      },
+      "required": ["uid", "displayName", "email", "authProvider", "githubUsername", "role", "status", "fileCount", "lastLoginAt", "updatedAt"]
+    },
+    "CloudFile": {
+      "title": "CloudFile",
+      "description": "Synchronized project source file or directory in Lereon Studio",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "description": "UID of the file owner" },
+        "name": { "type": "string", "description": "File or folder name" },
+        "path": { "type": "string", "description": "Relative workspace path" },
+        "parentPath": { "type": "string", "description": "Parent directory path" },
+        "folder": { "type": "boolean", "description": "Whether this item is a folder" },
+        "starred": { "type": "boolean", "description": "Whether this item is starred" },
+        "content": { "type": "string", "description": "Source code text content" },
+        "extension": { "type": "string", "description": "File extension" },
+        "size": { "type": "integer", "description": "Byte size of content" },
+        "gitStatus": { "type": "string", "description": "Git status name" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last cloud sync server timestamp" }
+      },
+      "required": ["ownerId", "name", "path", "parentPath", "folder", "starred", "content", "extension", "size", "gitStatus", "updatedAt"]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Authorized Lereon Studio administrator record",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Admin Firebase UID" },
+        "email": { "type": "string", "description": "Admin email address" },
+        "grantedBy": { "type": "string", "description": "Super-admin UID that granted access" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp when admin role was granted" }
+      },
+      "required": ["uid", "email", "grantedBy", "createdAt"]
+    },
+    "SystemAnnouncement": {
+      "title": "SystemAnnouncement",
+      "description": "Broadcast banner announcement published from the Admin Backend",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Announcement headline" },
+        "message": { "type": "string", "description": "Announcement body text" },
+        "severity": { "type": "string", "enum": ["INFO", "WARNING", "MAINTENANCE"], "description": "Banner priority" },
+        "authorUid": { "type": "string", "description": "UID of admin author" },
+        "active": { "type": "boolean", "description": "Whether banner is visible to users" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Update server timestamp" }
+      },
+      "required": ["title", "message", "severity", "authorUid", "active", "createdAt", "updatedAt"]
+    },
+    "SupportFeedback": {
+      "title": "SupportFeedback",
+      "description": "Developer bug report, auth help request, or feature ticket reviewed by admins",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Submitter Firebase UID" },
+        "userEmail": { "type": "string", "description": "Submitter email address" },
+        "userName": { "type": "string", "description": "Submitter display name" },
+        "category": { "type": "string", "enum": ["BUG", "FEATURE", "AUTH", "OTHER"], "description": "Ticket category" },
+        "message": { "type": "string", "description": "Feedback description" },
+        "status": { "type": "string", "enum": ["OPEN", "IN_PROGRESS", "RESOLVED"], "description": "Admin ticket status" },
+        "adminReply": { "type": "string", "description": "Official response from admin backend" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Submission server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last review server timestamp" }
+      },
+      "required": ["userId", "userEmail", "userName", "category", "message", "status", "adminReply", "createdAt", "updatedAt"]
+    },
+    "GlobalConfig": {
+      "title": "GlobalConfig",
+      "description": "Remote IDE configuration & maintenance controls managed via Admin Backend",
+      "type": "object",
+      "properties": {
+        "maintenanceMode": { "type": "boolean", "description": "Whether maintenance notice banner is active" },
+        "maintenanceMessage": { "type": "string", "description": "Maintenance banner message" },
+        "recommendedGeminiModel": { "type": "string", "description": "Default recommended Gemini model" },
+        "githubLoginGuideEnabled": { "type": "boolean", "description": "Show GitHub login setup guidance" },
+        "emailLoginGuideEnabled": { "type": "boolean", "description": "Show Email/Reset setup guidance" },
+        "updatedByUid": { "type": "string", "description": "UID of updating admin" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Config update server timestamp" }
+      },
+      "required": ["maintenanceMode", "maintenanceMessage", "recommendedGeminiModel", "githubLoginGuideEnabled", "emailLoginGuideEnabled", "updatedByUid", "updatedAt"]
+    },
+    "AdminAuditLog": {
+      "title": "AdminAuditLog",
+      "description": "Immutable administrative audit trail entry for actions and report exports",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "description": "UID of the admin performing the action" },
+        "actorEmail": { "type": "string", "description": "Email of the admin performing the action" },
+        "actionType": { "type": "string", "enum": ["STATUS_CHANGE", "ROLE_CHANGE", "CONFIG_UPDATE", "USER_DELETE", "ANNOUNCEMENT", "TICKET_UPDATE", "REPORT_EXPORT"], "description": "Audit event category" },
+        "targetUid": { "type": "string", "description": "Optional affected user UID" },
+        "targetLabel": { "type": "string", "description": "Human-readable target identifier" },
+        "details": { "type": "string", "description": "Summary of the performed action" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Audit log creation server timestamp" }
+      },
+      "required": ["actorUid", "actorEmail", "actionType", "targetUid", "targetLabel", "details", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Developer profile & login metadata (private to owner and admins)"
+    },
+    "/users/{userId}/files/{fileId}": {
+      "schema": { "$ref": "#/entities/CloudFile" },
+      "description": "User-owned workspace files synced between Room, device disk, and Firestore"
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Authorized admin UID registry managed by super-admin"
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/SystemAnnouncement" },
+      "description": "System-wide announcements published by admins"
+    },
+    "/feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/SupportFeedback" },
+      "description": "User feedback and support tickets triaged in Admin Backend"
+    },
+    "/admin_config/{configId}": {
+      "schema": { "$ref": "#/entities/GlobalConfig" },
+      "description": "Global IDE configuration managed in Admin Backend"
+    },
+    "/admin_audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminAuditLog" },
+      "description": "Immutable admin audit log stream restricted strictly to admins"
+    }
+  }
+}
